@@ -1,8 +1,7 @@
 const {
   Client,
   GatewayIntentBits,
-  EmbedBuilder,
-  Events
+  EmbedBuilder
 } = require("discord.js");
 
 const express = require("express");
@@ -26,7 +25,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, () => {
   console.log(`🌐 Web server running on port ${PORT}`);
 });
 
@@ -34,10 +33,7 @@ app.listen(PORT, "0.0.0.0", () => {
 // 🔑 ENVIRONMENT VARIABLES
 // =====================================================
 
-// ตัดช่องว่างและเครื่องหมายคำพูดที่ติดมาโดยไม่ตั้งใจ
-const token = (process.env.TOKEN || "")
-  .trim()
-  .replace(/^["']|["']$/g, "");
+const token = process.env.TOKEN;
 const muteRoleId = process.env.MUTE_ROLE_ID;
 const logChannelId = process.env.LOG_CHANNEL_ID;
 
@@ -464,7 +460,7 @@ async function punish(message, reason) {
 // 🟢 BOT READY
 // =====================================================
 
-client.once(Events.ClientReady, () => {
+client.once("clientReady", () => {
 
   console.log(
     "========================================"
@@ -530,55 +526,6 @@ client.on("shardReconnecting", (shardId) => {
 });
 
 // =====================================================
-// 🛟 กันโปรเซสดับเมื่อมี error ที่ไม่ได้ดักไว้
-// =====================================================
-
-process.on("unhandledRejection", (error) => {
-  console.error("❌ Unhandled Rejection:", error);
-});
-
-process.on("uncaughtException", (error) => {
-  console.error("❌ Uncaught Exception:", error);
-});
-
-// =====================================================
-// 🔍 ตัวช่วยวินิจฉัย (ไม่แสดงค่า TOKEN จริง)
-// =====================================================
-
-console.log(
-  `🔧 Node: ${process.version} | discord.js: ${require("discord.js").version}`
-);
-
-console.log(
-  `🔧 TOKEN: ${token.length} ตัวอักษร | รูปแบบ: ${
-    token.split(".").length === 3 ? "ถูกต้อง" : "ผิด (ควรมี 3 ส่วนคั่นด้วยจุด)"
-  }`
-);
-
-client.on("warn", (info) => {
-  console.warn("⚠️ Discord Warn:", info);
-});
-
-client.on("shardError", (error, shardId) => {
-  console.error(`❌ Shard Error | Shard: ${shardId}`, error);
-});
-
-client.on("invalidated", () => {
-  console.error("❌ Session ถูกยกเลิก กำลังปิดโปรเซส");
-  process.exit(1);
-});
-
-const loginWatchdog = setTimeout(() => {
-  console.error(
-    "⏰ ผ่านไป 30 วินาทียังไม่ออนไลน์ อาจเชื่อมต่อ Discord ไม่ได้จากโฮสต์นี้ หรือโดนจำกัดการเชื่อมต่อ"
-  );
-}, 30000);
-
-client.once(Events.ClientReady, () => {
-  clearTimeout(loginWatchdog);
-});
-
-// =====================================================
 // 🚀 LOGIN
 // =====================================================
 
@@ -605,20 +552,5 @@ client.login(token)
     console.error(
       error
     );
-
-    const msg = String(error?.message || "");
-
-    if (msg.includes("disallowed intents")) {
-      console.error(
-        "👉 ยังไม่ได้เปิด Server Members Intent / Message Content Intent ใน Developer Portal (หน้า Bot)"
-      );
-    } else if (
-      msg.includes("invalid token") ||
-      error?.code === "TokenInvalid"
-    ) {
-      console.error(
-        "👉 TOKEN ผิดหรือถูก reset ให้ Reset Token แล้วตั้งค่าใหม่ (ห้ามมีช่องว่างหรือเครื่องหมายคำพูด)"
-      );
-    }
 
   });
