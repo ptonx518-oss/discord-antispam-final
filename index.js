@@ -1,7 +1,8 @@
 const {
   Client,
   GatewayIntentBits,
-  EmbedBuilder
+  EmbedBuilder,
+  Events
 } = require("discord.js");
 
 const express = require("express");
@@ -460,7 +461,7 @@ async function punish(message, reason) {
 // 🟢 BOT READY
 // =====================================================
 
-client.once("clientReady", () => {
+client.once(Events.ClientReady, () => {
 
   console.log(
     "========================================"
@@ -526,6 +527,18 @@ client.on("shardReconnecting", (shardId) => {
 });
 
 // =====================================================
+// 🛟 กันโปรเซสดับเมื่อมี error ที่ไม่ได้ดักไว้
+// =====================================================
+
+process.on("unhandledRejection", (error) => {
+  console.error("❌ Unhandled Rejection:", error);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("❌ Uncaught Exception:", error);
+});
+
+// =====================================================
 // 🚀 LOGIN
 // =====================================================
 
@@ -552,5 +565,20 @@ client.login(token)
     console.error(
       error
     );
+
+    const msg = String(error?.message || "");
+
+    if (msg.includes("disallowed intents")) {
+      console.error(
+        "👉 ยังไม่ได้เปิด Server Members Intent / Message Content Intent ใน Developer Portal (หน้า Bot)"
+      );
+    } else if (
+      msg.includes("invalid token") ||
+      error?.code === "TokenInvalid"
+    ) {
+      console.error(
+        "👉 TOKEN ผิดหรือถูก reset ให้ Reset Token แล้วตั้งค่าใหม่ (ห้ามมีช่องว่างหรือเครื่องหมายคำพูด)"
+      );
+    }
 
   });
