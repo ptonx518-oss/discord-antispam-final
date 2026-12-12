@@ -26,7 +26,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`🌐 Web server running on port ${PORT}`);
 });
 
@@ -34,7 +34,10 @@ app.listen(PORT, () => {
 // 🔑 ENVIRONMENT VARIABLES
 // =====================================================
 
-const token = process.env.TOKEN;
+// ตัดช่องว่างและเครื่องหมายคำพูดที่ติดมาโดยไม่ตั้งใจ
+const token = (process.env.TOKEN || "")
+  .trim()
+  .replace(/^["']|["']$/g, "");
 const muteRoleId = process.env.MUTE_ROLE_ID;
 const logChannelId = process.env.LOG_CHANNEL_ID;
 
@@ -536,6 +539,43 @@ process.on("unhandledRejection", (error) => {
 
 process.on("uncaughtException", (error) => {
   console.error("❌ Uncaught Exception:", error);
+});
+
+// =====================================================
+// 🔍 ตัวช่วยวินิจฉัย (ไม่แสดงค่า TOKEN จริง)
+// =====================================================
+
+console.log(
+  `🔧 Node: ${process.version} | discord.js: ${require("discord.js").version}`
+);
+
+console.log(
+  `🔧 TOKEN: ${token.length} ตัวอักษร | รูปแบบ: ${
+    token.split(".").length === 3 ? "ถูกต้อง" : "ผิด (ควรมี 3 ส่วนคั่นด้วยจุด)"
+  }`
+);
+
+client.on("warn", (info) => {
+  console.warn("⚠️ Discord Warn:", info);
+});
+
+client.on("shardError", (error, shardId) => {
+  console.error(`❌ Shard Error | Shard: ${shardId}`, error);
+});
+
+client.on("invalidated", () => {
+  console.error("❌ Session ถูกยกเลิก กำลังปิดโปรเซส");
+  process.exit(1);
+});
+
+const loginWatchdog = setTimeout(() => {
+  console.error(
+    "⏰ ผ่านไป 30 วินาทียังไม่ออนไลน์ อาจเชื่อมต่อ Discord ไม่ได้จากโฮสต์นี้ หรือโดนจำกัดการเชื่อมต่อ"
+  );
+}, 30000);
+
+client.once(Events.ClientReady, () => {
+  clearTimeout(loginWatchdog);
 });
 
 // =====================================================
